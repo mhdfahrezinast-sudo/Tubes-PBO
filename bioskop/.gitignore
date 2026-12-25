@@ -1,0 +1,7 @@
+target/
+tiket-output/
+*.class
+.idea/
+*.iml
+nbproject/
+.vscode/
