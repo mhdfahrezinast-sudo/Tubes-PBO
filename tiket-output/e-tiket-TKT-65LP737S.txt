@@ -1,0 +1,12 @@
+==============================================
+              BIOSKOP - E-TIKET
+==============================================
+Kode Tiket  : TKT-65LP737S
+Film        : Malam di Kota Tua
+Cabang      : Bioskop Grand Indonesia
+Studio      : Studio 1
+Tanggal     : Sabtu, 26 Desember 2026
+Jam         : 16:00 - 17:35
+Kursi       : A4
+Pemesanan   : #1
+==============================================

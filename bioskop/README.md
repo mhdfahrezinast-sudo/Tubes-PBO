@@ -26,16 +26,18 @@ atau `-Ddb.url=... -Ddb.user=... -Ddb.password=...` (prioritas lebih tinggi dari
 > Bila dijalankan dari IDE, input password tampil apa adanya (IDE tidak punya console asli). Dari terminal password tersembunyi.
 
 ### Akun demo (dari seed.sql)
-| Peran | Email | Password |
-|---|---|---|
-| Administrator | admin@bioskop.com | admin123 |
-| Kasir | kasir@bioskop.com | kasir123 |
-| Petugas Makanan | petugas@bioskop.com | petugas123 |
-| Pelanggan | pelanggan@bioskop.com | pelanggan123 |
+
+| Peran           | Email                 | Password     |
+| --------------- | --------------------- | ------------ |
+| Administrator   | admin@bioskop.com     | admin123     |
+| Kasir           | kasir@bioskop.com     | kasir123     |
+| Petugas Makanan | petugas@bioskop.com   | petugas123   |
+| Pelanggan       | pelanggan@bioskop.com | pelanggan123 |
 
 Pelanggan baru bisa mendaftar lewat menu **Registrasi**. Password disimpan sebagai hash PBKDF2, bukan teks asli.
 
 ### Skenario coba cepat
+
 1. Login **Pelanggan** -> Pesan tiket (pilih kursi, tambah snack, bayar non-tunai) -> pesanan `PENDING`.
 2. Login **Kasir** -> Verifikasi pembayaran -> `LUNAS`.
 3. Login **Pelanggan** -> Riwayat pesanan -> Cetak e-tiket (file tersimpan di `tiket-output/`).
@@ -43,8 +45,10 @@ Pelanggan baru bisa mendaftar lewat menu **Registrasi**. Password disimpan sebag
 5. Login **Administrator** -> Laporan penjualan.
 
 ### Uji otomatis (smoke test)
+
 `src/test/java/com/bioskop/SmokeTest.java` menjalankan ~95 pengecekan lintas semua use case, termasuk 6 pemesan serentak
 berebut satu kursi. **Jalankan hanya ke database khusus tes** (ia membuat & mengubah data):
+
 ```bash
 mysql -u root -p -e "CREATE DATABASE bioskop_test"
 # muat schema.sql & seed.sql ke bioskop_test (ganti baris CREATE DATABASE/USE di file, atau pakai: mysql bioskop_test < ...)
@@ -69,6 +73,7 @@ com.bioskop
 ```
 
 ## 3. Pemetaan Class Diagram -> kode
+
 Method di class diagram ada di class `model` yang sama dan meneruskan kerja ke `service`.
 Method yang butuh input pengguna (`tampilkanDashboard`, `kelola*`, `layaniPemesananOffline`, `kelolaMenuSnack`)
 memanggil interface `Dashboard*`. Frame Swing cukup mengimplementasikan interface ini lalu `user.setDashboard(frame)`.
@@ -76,11 +81,13 @@ memanggil interface `Dashboard*`. Frame Swing cukup mengimplementasikan interfac
 Tabel ERD -> kelas: `snack` = `PesananSnack`, `detail_snack` = `MenuSnack` (di ERD kamu bernama "Snack" dan "detail Snack").
 
 ## 4. Alur status pemesanan
+
 ```
  PENDING --(pelanggan ajukan bayar)--> PENDING + metode_bayar terisi
  PENDING --(kasir verifikasi / terima tunai)--> LUNAS --> tiket boleh dicetak, snack boleh diproses
  PENDING --(kasir tolak / dibatalkan / kadaluarsa)--> BATAL   (kursi & stok snack dikembalikan)
 ```
+
 - Pesanan yang belum memilih metode bayar otomatis BATAL setelah **30 menit** (`app.pemesanan.timeout.menit`).
 - Satu kursi pada satu jadwal tidak bisa dipesan dua kali, bahkan bila dua orang menekan "pesan" bersamaan
   (baris jadwal dikunci `SELECT ... FOR UPDATE` di dalam transaksi).
@@ -99,11 +106,14 @@ Tabel ERD -> kelas: `snack` = `PesananSnack`, `detail_snack` = `MenuSnack` (di E
 9. Kolom `id_kasir` pada `pemesanan` berisi kasir yang **melayani** (offline) atau yang **memverifikasi** (online); kosong selama belum ada kasir terlibat.
 
 ## 6. Menyambung ke Swing nanti
+
 Tiap frame cukup membuat service sesuai peran setelah login, misalnya:
+
 ```java
 User u = new AuthService().login(email, password, Role.PELANGGAN);
 PelangganService svc = new PelangganService((Pelanggan) u);
 Pemesanan p = svc.pesanTiket(idJadwal, List.of(idKursi1, idKursi2));
 ```
+
 Semua kesalahan bisnis dilempar sebagai `AppException` (pesannya langsung bisa ditampilkan lewat `JOptionPane`).
 Jalankan pemanggilan service di `SwingWorker` agar jendela tidak membeku saat query.
