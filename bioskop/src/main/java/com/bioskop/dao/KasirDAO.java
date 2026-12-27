@@ -10,6 +10,7 @@ public class KasirDAO extends AbstractUserDAO<Kasir> {
         return rs -> {
             Kasir k = new Kasir(rs.getString("nama"), rs.getString("email"), rs.getString("password"));
             k.setIdKasir(rs.getInt("id_kasir"));
+            k.setIdCabang(rs.getInt("id_cabang"));
             return k;
         };
     }

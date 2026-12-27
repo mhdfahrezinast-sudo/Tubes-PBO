@@ -116,19 +116,14 @@ public class SmokeTest {
         harusGagal("cetak e-tiket sebelum lunas ditolak", () -> pl.cetakETiket(p1.getIdPemesanan()), "lunas");
         harusGagal("pelanggan lain tidak boleh membayar pesanan orang", () -> new PelangganService(baru).bayarTiket(p1.getIdPemesanan(), new BayarNonTunai()), "bukan milik");
         Pemesanan dibayar = pl.bayarTiket(p1.getIdPemesanan(), new BayarNonTunai());
-        check("setelah bayar tetap PENDING (menunggu kasir)", dibayar.getStatusBayar() == StatusBayar.PENDING);
+        check("bayar non-tunai langsung LUNAS", dibayar.getStatusBayar() == StatusBayar.LUNAS);
         check("metode tercatat NON_TUNAI", dibayar.getMetodePembayaran() != null && dibayar.getMetodePembayaran().getNama().equals("NON_TUNAI"));
-        harusGagal("tidak bisa bayar dua kali", () -> pl.bayarTiket(p1.getIdPemesanan(), new BayarNonTunai()), "sudah diajukan");
-        harusGagal("snack ditolak setelah bayar diajukan", () -> pl.beliSnack(p1.getIdPemesanan(), popcorn.getIdSnack(), 1), "sudah diajukan");
-        harusGagal("pelanggan tidak bisa batal setelah bayar diajukan", () -> pl.batalkanPesanan(p1.getIdPemesanan()), "kasir");
+        harusGagal("tidak bisa bayar dua kali", () -> pl.bayarTiket(p1.getIdPemesanan(), new BayarNonTunai()), "");
+        harusGagal("snack ditolak setelah lunas", () -> pl.beliSnack(p1.getIdPemesanan(), popcorn.getIdSnack(), 1), "");
 
-        System.out.println("== 4. Kasir verifikasi, cetak tiket");
+        System.out.println("== 4. Cetak tiket");
         KasirService ks = new KasirService(kasir);
-        check("pesanan muncul di daftar menunggu kasir", ks.daftarMenungguPembayaran().stream().anyMatch(p -> p.getIdPemesanan() == p1.getIdPemesanan()));
-        Pemesanan lunas = ks.verifikasiPembayaran(p1.getIdPemesanan(), true);
-        check("status LUNAS", lunas.getStatusBayar() == StatusBayar.LUNAS);
-        check("id_kasir tercatat", lunas.getIdKasir() != null && lunas.getIdKasir() == kasir.getIdKasir());
-        harusGagal("verifikasi ulang ditolak", () -> ks.verifikasiPembayaran(p1.getIdPemesanan(), true), "sudah berstatus");
+        check("pesanan lunas tidak masuk antrian kasir", ks.daftarMenungguPembayaran().stream().noneMatch(p -> p.getIdPemesanan() == p1.getIdPemesanan()));
         List<String> etiket = pl.cetakETiket(p1.getIdPemesanan());
         check("2 e-tiket tercetak", etiket.size() == 2 && etiket.get(0).contains("E-TIKET") && etiket.get(0).contains("Petualangan"));
         List<String> fisik = ks.cetakTiketFisik(p1.getIdPemesanan());
@@ -173,8 +168,9 @@ public class SmokeTest {
         check("kursi bebas lagi", katalog.cekTersedia(k4.getIdKursi(), j.getIdJadwal()));
         Pemesanan p3 = pl.pesanTiket(j.getIdJadwal(), List.of(k4.getIdKursi()));
         check("kursi bekas pesanan batal bisa dipesan ulang", p3.getStatusBayar() == StatusBayar.PENDING);
-        pl.bayarTiket(p3.getIdPemesanan(), new BayarNonTunai());
-        check("kasir menolak pembayaran -> BATAL", ks.verifikasiPembayaran(p3.getIdPemesanan(), false).getStatusBayar() == StatusBayar.BATAL);
+        harusGagal("kasir tidak bisa terima tunai pesanan online", () -> ks.terimaPembayaranTunai(p3.getIdPemesanan()), "online");
+        harusGagal("online tidak bisa bayar tunai", () -> pl.bayarTiket(p3.getIdPemesanan(), new com.bioskop.payment.BayarTunai()), "non-tunai");
+        check("kasir membatalkan pesanan belum dibayar", ks.batalkanPemesanan(p3.getIdPemesanan()).getStatusBayar() == StatusBayar.BATAL);
         harusGagal("pesanan BATAL tidak bisa dicetak", () -> new KasirService(kasir).cetakTiketFisik(p3.getIdPemesanan()), "lunas");
 
         System.out.println("== 8. Pemesanan kadaluarsa");

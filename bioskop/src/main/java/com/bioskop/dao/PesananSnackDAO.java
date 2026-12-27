@@ -49,6 +49,12 @@ public class PesananSnackDAO {
         return JdbcHelper.one(c, SELECT + "WHERE sn.id_snack = ?", MAPPER, id);
     }
 
+    public Optional<PesananSnack> findByIdForUpdate(Connection c, int id) throws SQLException {
+        if (!JdbcHelper.list(c, "SELECT id_snack FROM snack WHERE id_snack = ? FOR UPDATE",
+                rs -> rs.getInt(1), id).isEmpty()) return findById(c, id);
+        return Optional.empty();
+    }
+
     /** Antrian dapur: snack yang belum SELESAI dan pemesanannya sudah LUNAS. */
     public List<PesananSnack> findAntrian(Connection c) throws SQLException {
         return JdbcHelper.list(c,

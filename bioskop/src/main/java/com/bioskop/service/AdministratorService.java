@@ -87,7 +87,7 @@ public class AdministratorService {
     /** Menghapus studio beserta kursinya. Gagal (dan dibatalkan semua) bila studio sudah punya jadwal/tiket. */
     public void hapusStudio(int idStudio) {
         Database.txRun(c -> {
-            wajibAda(studioDAO.findById(c, idStudio).isPresent(), "Studio");
+            wajibAda(studioDAO.lock(c, idStudio), "Studio");
             kursiDAO.deleteByStudio(c, idStudio);
             studioDAO.delete(c, idStudio);
         });
@@ -95,7 +95,7 @@ public class AdministratorService {
     /** Menambah kursi ke studio (kursi yang sudah ada dilewati). @return jumlah kursi baru. */
     public int tambahKursi(int idStudio, int jumlahBaris, int kursiPerBaris) {
         return Database.tx(c -> {
-            wajibAda(studioDAO.findById(c, idStudio).isPresent(), "Studio");
+            wajibAda(studioDAO.lock(c, idStudio), "Studio");
             return buatKursi(c, idStudio, jumlahBaris, kursiPerBaris);
         });
     }
@@ -140,20 +140,19 @@ public class AdministratorService {
         Validator.positive(harga, "Harga tiket");
         return Database.tx(c -> {
             Film f = filmDAO.findById(c, idFilm).orElseThrow(() -> new AppException("Film tidak ditemukan."));
-            wajibAda(studioDAO.findById(c, idStudio).isPresent(), "Studio");
+            wajibAda(studioDAO.lock(c, idStudio), "Studio");
             validasiWaktu(c, idStudio, tanggal, jam, f.getDurasiMenit(), 0);
             return jadwalDAO.insert(c, idFilm, idStudio, tanggal, jam, harga);
         });
     }
 
-    /** Mengubah film/studio/waktu. Tidak diizinkan bila sudah ada tiket aktif (ubah harga lewat {@link #ubahHargaTiket}). */
     public void ubahJadwal(int idJadwal, int idFilm, int idStudio, LocalDate tanggal, LocalTime jam) {
         Database.txRun(c -> {
             wajibAda(jadwalDAO.lock(c, idJadwal), "Jadwal");
             if (jadwalDAO.countTiketAktif(c, idJadwal) > 0)
                 throw new AppException("Jadwal sudah memiliki tiket aktif, jadi tidak bisa diubah. Hanya harga yang bisa diubah.");
             Film f = filmDAO.findById(c, idFilm).orElseThrow(() -> new AppException("Film tidak ditemukan."));
-            wajibAda(studioDAO.findById(c, idStudio).isPresent(), "Studio");
+            wajibAda(studioDAO.lock(c, idStudio), "Studio");
             validasiWaktu(c, idStudio, tanggal, jam, f.getDurasiMenit(), idJadwal);
             jadwalDAO.update(c, idJadwal, idFilm, idStudio, tanggal, jam);
         });
@@ -189,10 +188,15 @@ public class AdministratorService {
     // ================================================================ Laporan
     /** Laporan penjualan (pemesanan LUNAS) pada rentang tanggal pesan, inklusif. */
     public LaporanPenjualan lihatLaporanPenjualan(LocalDate dari, LocalDate sampai) {
+        return lihatLaporanPenjualan(dari, sampai, 0);
+    }
+
+    /** @param idCabang 0 untuk semua cabang. */
+    public LaporanPenjualan lihatLaporanPenjualan(LocalDate dari, LocalDate sampai, int idCabang) {
         if (dari == null || sampai == null) throw new AppException("Rentang tanggal wajib diisi.");
         if (sampai.isBefore(dari)) throw new AppException("Tanggal akhir tidak boleh sebelum tanggal awal.");
         return Database.read(c -> new LaporanPenjualan(dari, sampai,
-                laporanDAO.harian(c, dari, sampai), laporanDAO.perFilm(c, dari, sampai)));
+                laporanDAO.harian(c, dari, sampai, idCabang), laporanDAO.perFilm(c, dari, sampai, idCabang)));
     }
 
     public Administrator getAdmin() { return admin; }

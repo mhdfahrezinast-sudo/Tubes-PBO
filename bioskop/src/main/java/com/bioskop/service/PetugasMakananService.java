@@ -30,7 +30,7 @@ public class PetugasMakananService {
     /** Memajukan status satu langkah: DIPESAN -> DIPROSES -> SELESAI. @return pesanan setelah diperbarui. */
     public PesananSnack prosesPesananSnack(int idPesananSnack) {
         return Database.tx(c -> {
-            PesananSnack s = snackDAO.findById(c, idPesananSnack)
+            PesananSnack s = snackDAO.findByIdForUpdate(c, idPesananSnack)
                     .orElseThrow(() -> new AppException("Pesanan snack tidak ditemukan."));
             // hanya pesanan yang sudah dibayar yang boleh diproses
             boolean lunas = snackDAO.findAntrian(c).stream().anyMatch(a -> a.getIdPesananSnack() == idPesananSnack);

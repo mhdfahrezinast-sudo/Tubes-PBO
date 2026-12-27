@@ -50,7 +50,7 @@ class PelangganMenu implements Dashboard {
         MetodePembayaran m = PemesananWizard.pilihMetode(in, false);
         if (m == null) return;
         svc.bayarTiket(idPemesanan, m);
-        System.out.println("  Pembayaran diajukan. Menunggu verifikasi kasir; setelah LUNAS e-tiket bisa dicetak.");
+        System.out.println("  Pembayaran berhasil (LUNAS). E-tiket sudah bisa dicetak.");
     }
 
     private void riwayat() {

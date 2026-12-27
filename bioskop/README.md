@@ -136,3 +136,13 @@ Tabel ERD -> kelas: `snack` = `PesananSnack`, `detail_snack` = `MenuSnack` (di E
 - **Palet Warna (nuansa XXI):** Deep Teal (`#006563`) sebagai warna utama, Champagne Gold (`#CFAB7A`) sebagai aksen.
 - **Tipografi:** `Cinzel` / `Playfair Display` (brand), `Plus Jakarta Sans` / `Montserrat` (judul), `Inter` / `Roboto` (teks & angka), dengan fallback otomatis ke font sistem bila belum terpasang.
 - **Error Handling & Async:** Seluruh pemanggilan `service` dijalankan melalui `UiUtil.runAsync` (`SwingWorker`) agar UI tidak membeku saat query, dan pesan `AppException` ditampilkan via `JOptionPane`.
+
+## Perubahan terbaru
+- Kasir terikat ke satu cabang (kolom `kasir.id_cabang`). `kasir@bioskop.com` = cabang 1, `kasir2`..`kasir12@bioskop.com` = cabang 2..12. Password `kasir123`.
+- `sql/seed.sql` berisi data banyak. `sql/seed-test.sql` khusus untuk SmokeTest.
+- Database lama harus dibuat ulang: jalankan `schema.sql` lalu `seed.sql`.
+- Admin: kelola akun (4 peran), studio & kursi, ubah/hapus jadwal, batalkan/hapus transaksi.
+- Kasir: tambah snack saat pemesanan offline, cari pelanggan lewat nomor HP.
+- Pelanggan: halaman Profil Saya.
+- Admin: laporan penjualan bisa disaring per cabang atau semua cabang.
+- Pelanggan online hanya bisa bayar non-tunai (simulasi) dan langsung LUNAS tanpa verifikasi kasir. Halaman kasir menjadi "Pesanan Belum Dibayar" (hanya untuk membatalkan).

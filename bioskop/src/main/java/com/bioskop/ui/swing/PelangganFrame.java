@@ -32,6 +32,7 @@ public class PelangganFrame extends BaseDashboardFrame {
         addPage("film", "Pesan Tiket", buildFilmPage(), this::loadDaerah);
         addPage("snack", "Menu Snack", buildSnackPage(), this::loadSnack);
         addPage("riwayat", "Riwayat Pesanan", buildRiwayatPage(), this::loadRiwayat);
+        addPage("profil", "Profil Saya", buildProfilPage(user), null);
         showPage("film");
     }
 
@@ -84,7 +85,7 @@ public class PelangganFrame extends BaseDashboardFrame {
         actions.setOpaque(false);
         JButton addSnack = Theme.ghostButton("Tambah Snack");
         addSnack.addActionListener(e -> tambahSnackKeSelected());
-        JButton bayar = Theme.primaryButton("Ajukan Pembayaran");
+        JButton bayar = Theme.primaryButton("Bayar Non-Tunai");
         bayar.addActionListener(e -> bayarSelected());
         JButton cetak = Theme.goldButton("Cetak E-Tiket");
         cetak.addActionListener(e -> cetakSelected());
@@ -174,7 +175,7 @@ public class PelangganFrame extends BaseDashboardFrame {
                 if (j == null || picked.isEmpty()) { UiUtil.error(dlg, "Pilih minimal satu kursi."); return; }
                 UiUtil.runAsync(dlg, () -> svc.pesanTiket(j.getIdJadwal(), picked), ps -> {
                     dlg.dispose();
-                    UiUtil.info(this, "Pemesanan #" + ps.getIdPemesanan() + " dibuat (PENDING). Lanjutkan pembayaran di menu Riwayat.");
+                    UiUtil.info(this, "Pemesanan #" + ps.getIdPemesanan() + " dibuat (PENDING). Tambah snack dulu bila mau, lalu bayar di menu Riwayat.");
                     showPage("riwayat");
                 });
             });
@@ -253,9 +254,9 @@ public class PelangganFrame extends BaseDashboardFrame {
     private void bayarSelected() {
         Pemesanan p = selectedOrder();
         if (p == null) return;
-        if (UiUtil.confirm(this, "Ajukan pembayaran non-tunai untuk pesanan #" + p.getIdPemesanan() + " sebesar " + Format.rupiah(p.getTotalBayar()) + "?")) {
+        if (UiUtil.confirm(this, "Bayar non-tunai pesanan #" + p.getIdPemesanan() + " sebesar " + Format.rupiah(p.getTotalBayar()) + "?")) {
             UiUtil.runAsync(this, () -> svc.bayarTiket(p.getIdPemesanan(), new BayarNonTunai()), x -> {
-                UiUtil.info(this, "Pembayaran diajukan. Menunggu verifikasi kasir.");
+                UiUtil.info(this, "Pembayaran berhasil. Tiket sudah bisa dicetak.");
                 loadRiwayat();
             });
         }
@@ -286,5 +287,23 @@ public class PelangganFrame extends BaseDashboardFrame {
                 return super.getListCellRendererComponent(l, v == null ? "" : fn.apply(v), i, s, f);
             }
         };
+    }
+
+    private JComponent buildProfilPage(com.bioskop.model.Pelanggan u) {
+        JTextField n = new JTextField(u.getNama(), 24), e = new JTextField(u.getEmail()), hp = new JTextField(u.getNoHp());
+        JPasswordField pw = new JPasswordField();
+        JButton simpan = Theme.primaryButton("Simpan");
+        simpan.addActionListener(a -> UiUtil.runAsync(this, () -> new com.bioskop.service.AkunService().simpan(
+                com.bioskop.enums.Role.PELANGGAN, u.getIdPelanggan(), n.getText(), e.getText(), new String(pw.getPassword()), hp.getText(), 0),
+                () -> {
+                    u.setNama(n.getText().trim()); u.setEmail(e.getText().trim()); u.setNoHp(hp.getText().trim()); pw.setText("");
+                    UiUtil.info(this, "Profil disimpan.");
+                }));
+        JPanel f = new JPanel(new java.awt.GridLayout(0, 1, 4, 6));
+        for (JComponent c : new JComponent[]{new JLabel("Nama"), n, new JLabel("Email"), e, new JLabel("No HP"), hp,
+                new JLabel("Password baru (kosong = tetap)"), pw, simpan}) f.add(c);
+        JPanel luar = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        luar.add(f);
+        return luar;
     }
 }

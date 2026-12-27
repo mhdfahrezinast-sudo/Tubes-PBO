@@ -30,6 +30,11 @@ public class StudioDAO {
     public Optional<Studio> findById(Connection c, int id) throws SQLException {
         return JdbcHelper.one(c, SELECT + "WHERE s.id_studio = ?", MAPPER, id);
     }
+
+    public boolean lock(Connection c, int id) throws SQLException {
+        return !JdbcHelper.list(c, "SELECT id_studio FROM studio WHERE id_studio = ? FOR UPDATE",
+                rs -> rs.getInt(1), id).isEmpty();
+    }
     public int insert(Connection c, int idCabang, String nama) throws SQLException {
         return JdbcHelper.insert(c, "INSERT INTO studio (id_cabang, nama_studio) VALUES (?,?)", idCabang, nama);
     }

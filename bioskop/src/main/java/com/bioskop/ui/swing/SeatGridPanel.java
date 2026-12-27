@@ -80,6 +80,8 @@ public class SeatGridPanel extends JPanel {
                 btn.setFont(Theme.bodyBold(11));
                 btn.setFocusPainted(false);
                 btn.setEnabled(isFree);
+                btn.putClientProperty("FlatLaf.style",
+                        "disabledBackground: #C0392B; disabledText: #ffffff; selectedBackground: #CFAB7A; selectedForeground: #1A1A1A");
                 btn.setBackground(isFree ? Theme.surfaceAlt() : Theme.DANGER);
                 btn.setForeground(isFree ? Theme.text() : Color.WHITE);
                 btn.addActionListener(e -> {

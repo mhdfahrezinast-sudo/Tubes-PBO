@@ -2,6 +2,7 @@ package com.bioskop.model;
 
 import java.util.List;
 import com.bioskop.service.KatalogService;
+import com.bioskop.util.Format;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,4 +35,10 @@ public class JadwalTayang {
     public void setStudio(Studio studio) { this.studio = studio; }
 
     public List<Kursi> getKursiTersedia() { return new KatalogService().getKursiTersedia(idJadwal); }
+
+    @Override public String toString() {
+        return Format.tanggalPendek(tanggal) + " " + Format.jam(jamMulai)
+                + (studio == null ? "" : " | " + studio.getNamaStudio())
+                + " | " + Format.rupiah(hargaTiket);
+    }
 }

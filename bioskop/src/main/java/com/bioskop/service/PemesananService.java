@@ -82,8 +82,10 @@ public class PemesananService {
         Validator.positive(jumlah, "Jumlah");
         if (jumlah > MAKS_SNACK_PER_ITEM) throw new AppException("Maksimal " + MAKS_SNACK_PER_ITEM + " per item snack.");
 
+        Database.txRun(this::batalkanKadaluarsa);
         return Database.tx(c -> {
             Pemesanan p = kunciPemesanan(c, idPemesanan, idPelangganPemilik);
+            pastikanBelumKadaluarsa(c, p);
             if (p.getStatusBayar() != StatusBayar.PENDING)
                 throw new AppException("Snack hanya bisa ditambahkan pada pemesanan yang belum dibayar.");
             if (p.getMetodePembayaran() != null)
@@ -102,17 +104,21 @@ public class PemesananService {
 
     // ------------------------------------------------------------------ pembayaran
 
-    /** Pelanggan memilih metode & mengajukan pembayaran. Status tetap PENDING sampai kasir memverifikasi. */
+    /** Pembayaran online oleh pelanggan: hanya non-tunai, langsung LUNAS (simulasi), tanpa verifikasi kasir. */
     public Pemesanan ajukanPembayaran(int idPemesanan, int idPelanggan, MetodePembayaran metode) {
-        if (metode == null) throw new AppException("Pilih metode pembayaran.");
+        if (!(metode instanceof com.bioskop.payment.BayarNonTunai))
+            throw new AppException("Pemesanan online hanya bisa dibayar non-tunai.");
+        Database.txRun(this::batalkanKadaluarsa);
         return Database.tx(c -> {
             Pemesanan p = kunciPemesanan(c, idPemesanan, idPelanggan);
+            pastikanBelumKadaluarsa(c, p);
             pastikanPending(p);
             if (p.getMetodePembayaran() != null)
                 throw new AppException("Pembayaran sudah diajukan dan menunggu verifikasi kasir.");
             p.setMetodePembayaran(metode);
             if (!p.bayar()) throw new AppException("Pembayaran ditolak oleh metode " + metode.getNama() + ".");
             pemesananDAO.updateMetode(c, idPemesanan, metode.getNama());
+            pemesananDAO.updateStatus(c, idPemesanan, StatusBayar.LUNAS);
             return muatLengkap(c, idPemesanan);
         });
     }
@@ -136,6 +142,8 @@ public class PemesananService {
         return Database.tx(c -> {
             Pemesanan p = kunciPemesanan(c, idPemesanan, null);
             pastikanPending(p);
+            if (p.getIdKasir() == null)
+                throw new AppException("Ini pesanan online, hanya bisa dibayar non-tunai oleh pelanggan.");
             if (p.getMetodePembayaran() != null && !(p.getMetodePembayaran() instanceof BayarTunai))
                 throw new AppException("Pelanggan sudah memilih pembayaran non-tunai; gunakan verifikasi pembayaran.");
             p.setMetodePembayaran(new BayarTunai());
@@ -165,7 +173,6 @@ public class PemesananService {
         });
     }
 
-    /** Membatalkan semua pemesanan PENDING yang belum memilih metode bayar dan melewati batas waktu. */
     public void batalkanKadaluarsa(Connection c) throws SQLException {
         int menit = Database.appInt("app.pemesanan.timeout.menit", 30);
         for (int id : pemesananDAO.findIdKadaluarsa(c, LocalDateTime.now().minusMinutes(menit))) {
@@ -173,8 +180,19 @@ public class PemesananService {
                 try {
                     if (p.getStatusBayar() == StatusBayar.PENDING && p.getMetodePembayaran() == null)
                         batalkanInternal(c, id);
-                } catch (SQLException e) { throw new IllegalStateException(e); }
+                } catch (SQLException e) {
+                    throw new AppException("Gagal membatalkan pesanan kadaluarsa #" + id + ": " + e.getMessage(), e);
+                }
             });
+        }
+    }
+
+    private void pastikanBelumKadaluarsa(Connection c, Pemesanan p) throws SQLException {
+        if (p.getStatusBayar() != StatusBayar.PENDING || p.getMetodePembayaran() != null) return;
+        int menit = Database.appInt("app.pemesanan.timeout.menit", 30);
+        if (p.getTanggalPesan() != null && p.getTanggalPesan().plusMinutes(menit).isBefore(LocalDateTime.now())) {
+            batalkanInternal(c, p.getIdPemesanan());
+            throw new AppException("Pemesanan #" + p.getIdPemesanan() + " sudah kadaluarsa (batas " + menit + " menit) dan dibatalkan.");
         }
     }
 
@@ -184,20 +202,16 @@ public class PemesananService {
         return Database.read(c -> muatLengkap(c, idPemesanan));
     }
 
-    /** Riwayat pesanan milik pelanggan (terbaru dulu), lengkap dengan tiket & snack. */
     public List<Pemesanan> getRiwayat(int idPelanggan) {
-        return Database.tx(c -> {
-            batalkanKadaluarsa(c);
+        return Database.read(c -> {
             List<Pemesanan> list = pemesananDAO.findByPelanggan(c, idPelanggan);
             for (Pemesanan p : list) isiDetail(c, p);
             return list;
         });
     }
 
-    /** Pemesanan PENDING (menunggu verifikasi / pembayaran di kasir), terlama dulu. */
     public List<Pemesanan> getMenungguPembayaran() {
-        return Database.tx(c -> {
-            batalkanKadaluarsa(c);
+        return Database.read(c -> {
             List<Pemesanan> list = pemesananDAO.findByStatus(c, StatusBayar.PENDING);
             for (Pemesanan p : list) isiDetail(c, p);
             return list;

@@ -20,6 +20,7 @@ CREATE TABLE administrator (
 
 CREATE TABLE kasir (
   id_kasir   INT AUTO_INCREMENT PRIMARY KEY,
+  id_cabang  INT NOT NULL,                     -- kasir bertugas di satu cabang
   nama       VARCHAR(100) NOT NULL,
   email      VARCHAR(100) NOT NULL UNIQUE,
   password   VARCHAR(255) NOT NULL
@@ -55,6 +56,8 @@ CREATE TABLE cabang_bioskop (
   CONSTRAINT fk_cabang_daerah FOREIGN KEY (id_daerah) REFERENCES daerah(id_daerah),
   CONSTRAINT fk_cabang_admin  FOREIGN KEY (id_admin)  REFERENCES administrator(id_admin)
 ) ENGINE=InnoDB;
+
+ALTER TABLE kasir ADD CONSTRAINT fk_kasir_cabang FOREIGN KEY (id_cabang) REFERENCES cabang_bioskop(id_cabang);
 
 CREATE TABLE studio (
   id_studio   INT AUTO_INCREMENT PRIMARY KEY,

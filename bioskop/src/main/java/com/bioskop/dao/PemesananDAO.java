@@ -56,10 +56,10 @@ public class PemesananDAO {
         return JdbcHelper.list(c, SELECT + "WHERE p.status_bayar = ? ORDER BY p.tanggal_pesan", MAPPER, status);
     }
 
-    /** PENDING yang belum memilih metode bayar dan dibuat sebelum batas waktu. */
     public List<Integer> findIdKadaluarsa(Connection c, LocalDateTime batas) throws SQLException {
         return JdbcHelper.list(c,
-                "SELECT id_pemesanan FROM pemesanan WHERE status_bayar = 'PENDING' AND metode_bayar IS NULL AND tanggal_pesan < ?",
+                "SELECT id_pemesanan FROM pemesanan WHERE status_bayar = 'PENDING' AND metode_bayar IS NULL AND tanggal_pesan < ? " +
+                "ORDER BY id_pemesanan",
                 rs -> rs.getInt(1), batas);
     }
 

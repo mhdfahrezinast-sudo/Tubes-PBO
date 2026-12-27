@@ -6,6 +6,10 @@ import com.bioskop.enums.Role;
 
 public class Kasir extends User {
     private int idKasir;
+    private int idCabang;
+
+    public int getIdCabang() { return idCabang; }
+    public void setIdCabang(int idCabang) { this.idCabang = idCabang; }
 
     public Kasir() {}
     public Kasir(String nama, String email, String password) { super(nama, email, password); }

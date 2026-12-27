@@ -27,7 +27,7 @@ public class PelangganService {
         return pemesananService.tambahSnack(idPemesanan, idMenu, jumlah, pelanggan.getIdPelanggan());
     }
 
-    /** Mengajukan pembayaran. Pesanan menjadi LUNAS setelah kasir memverifikasi. */
+    /** Membayar non-tunai. Pesanan langsung LUNAS. */
     public Pemesanan bayarTiket(int idPemesanan, MetodePembayaran metode) {
         return pemesananService.ajukanPembayaran(idPemesanan, pelanggan.getIdPelanggan(), metode);
     }

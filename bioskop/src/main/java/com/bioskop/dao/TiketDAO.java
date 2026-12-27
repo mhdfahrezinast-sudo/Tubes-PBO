@@ -52,6 +52,14 @@ public class TiketDAO {
         return JdbcHelper.one(c, SELECT + "WHERE t.kode_tiket = ?", MAPPER, kode);
     }
 
+    /** Tiket LUNAS di cabang tertentu, terbaru dulu — dipakai Kasir untuk cetak ulang. */
+    public List<Tiket> findByCabang(Connection c, int idCabang) throws SQLException {
+        return JdbcHelper.list(c, SELECT +
+                "JOIN pemesanan p ON p.id_pemesanan = t.id_pemesanan " +
+                "WHERE p.status_bayar = 'LUNAS' AND s.id_cabang = ? " +
+                "ORDER BY t.id_tiket DESC LIMIT 200", MAPPER, idCabang);
+    }
+
     /** Apakah kursi sudah dipakai tiket aktif (pemesanan belum BATAL) pada jadwal ini. */
     public boolean kursiSudahDipesan(Connection c, int idJadwal, int idKursi) throws SQLException {
         return JdbcHelper.count(c,
